@@ -1,0 +1,2 @@
+# Keep line endings as they are, so the build script and the vendored code work from a Windows clone too.
+* -text

@@ -1,0 +1,4 @@
+# The built programs are attached to the GitHub releases; tools/build.sh makes them here.
+/dist/
+/target/
+TinyASR-Data/
