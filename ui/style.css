@@ -19,6 +19,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); cursor: pointer; white-space: nowrap; }
 button:hover:not(:disabled) { background: var(--hover); }
+button svg { pointer-events: none; } /* the press belongs to the button, even if its icon changes meanwhile */
 button:disabled { opacity: .5; cursor: default; }
 button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
 button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, var(--ink)); }

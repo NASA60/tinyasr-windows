@@ -665,7 +665,7 @@ impl App {
                     app.packs_changed();
                 }
             })
-            .and_then(|()| app.install(&part, &c.id));
+            .and_then(|()| app.install(&part, &c.id, &cancel));
             let _ = std::fs::remove_file(&part);
             app.downloads.lock().unwrap().retain(|l| l.0 != c.id);
             if let (Err(e), false) = (r, cancel.load(Relaxed)) {
@@ -681,8 +681,11 @@ impl App {
     }
 
     /// Tries the model, then puts the file in place.
-    fn install(&self, part: &Path, id: &str) -> Result<(), String> {
+    fn install(&self, part: &Path, id: &str, cancel: &AtomicBool) -> Result<(), String> {
         let langs = crate::cli::codes(&packs::gunzip(std::fs::read(part).map_err(|e| e.to_string())?)?)?;
+        if cancel.load(Relaxed) {
+            return Err("cancelled".into());
+        }
         packs::install(part, &self.models_dir(), id, &langs)?;
         self.engine.rescan();
         Ok(())
@@ -693,7 +696,7 @@ impl App {
             let id = packs::file_id(&f).ok_or("choose a .tzf.gz file")?;
             let part = self.models_dir().join(format!("{id}.part"));
             std::fs::copy(&f, &part).map_err(|e| e.to_string())?;
-            let r = self.install(&part, &id);
+            let r = self.install(&part, &id, &AtomicBool::new(false));
             let _ = std::fs::remove_file(&part);
             r?;
         }

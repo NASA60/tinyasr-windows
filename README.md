@@ -94,9 +94,8 @@ Accuracy measurements are in [docs/ACCURACY.md](docs/ACCURACY.md).
 The programs were built on Linux and tested under Wine, a Windows compatibility layer, with the interface running in
 Chrome: recording, 30 kinds of audio and video files, editing, saving, downloads, recovery after a crash, and the command line.
 
-Not yet seen on a real Windows computer: the program's own WebView2 window, the file dialogs, dropping files into that
-window, the global shortcut, and typing into other programs. If the window gives trouble, `TinyASR.exe --browser` opens
-the same interface in your browser.
+Version 1.0.0 was also tried by hand on a real Windows computer. If the window gives trouble, `TinyASR.exe --browser`
+opens the same interface in your browser.
 
 ## Licences
 

@@ -241,8 +241,15 @@ function viewLive() {
   liveUi.said = h("div.said", { dir: "auto" });
   liveUi.time = h("span.num");
   liveUi.wave = h("canvas", { id: "wave" });
-  liveUi.pause = h("button", { onclick: () => go("live/pause", { on: S.live?.state !== "paused" }) });
-  liveUi.stop = h("button.live", { onclick: (e) => { e.currentTarget.disabled = true; liveUi.word.textContent = t("finishing"); go("live/stop"); } }, icon("stop"), t("stop"));
+  liveUi.pause = h("button", { onclick: () => {
+    if (!S.live) return;
+    const on = S.live.state !== "paused";
+    // shown at once: the program may be busy for a moment, and a second click would undo the first
+    S.live = { ...S.live, state: on ? "paused" : S.live.lang ? "listening" : "detecting" };
+    drawLiveState();
+    go("live/pause", { on });
+  } });
+  liveUi.stop = h("button.live", { onclick: (e) => { e.currentTarget.disabled = true; drawLiveState(); go("live/stop"); } }, icon("stop"), t("stop"));
   liveUi.page = h("div.page", {}, liveUi.said);
   draw(h("div.status", {}, liveUi.dot, liveUi.word, liveUi.lang), liveUi.page, h("div.bar", {}, liveUi.time, liveUi.wave, liveUi.pause, liveUi.stop));
   drawLiveState();
@@ -251,12 +258,12 @@ function viewLive() {
 }
 function drawLiveState() {
   if (S.view.name !== "live" || !S.live) return;
-  const s = S.live.state;
-  liveUi.word.textContent = t(s);
+  const s = S.live.state, ending = liveUi.stop.disabled;
+  liveUi.word.textContent = t(ending ? "finishing" : s);
   liveUi.dot.classList.toggle("wait", s !== "listening");
   liveUi.lang.textContent = S.live.lang ? langName(S.live.lang) : "";
   liveUi.pause.replaceChildren(icon(s === "paused" ? "mic" : "pause"), t(s === "paused" ? "resume" : "pause"));
-  liveUi.pause.disabled = s === "starting";
+  liveUi.pause.disabled = s === "starting" || ending;
 }
 function drawSaid() {
   if (S.view.name !== "live") return;
@@ -503,8 +510,12 @@ function player() {
 const length = () => (Number.isFinite(audio.duration) ? audio.duration : S.doc?.duration || 0);
 function tick() {
   if (S.view.name !== "doc" || !P) return;
-  P.play.replaceChildren(icon(audio.paused ? "play" : "pause"));
-  P.play.setAttribute("aria-label", t(audio.paused ? "play" : "pause"));
+  const does = audio.paused ? "play" : "pause";
+  if (P.does !== does) {
+    P.does = does;
+    P.play.replaceChildren(icon(does));
+    P.play.setAttribute("aria-label", t(does));
+  }
   P.at.textContent = clock(audio.currentTime);
   P.all.textContent = clock(length());
   if (document.activeElement !== P.seek || !audio.paused) P.seek.value = length() ? (audio.currentTime / length()) * 1000 : 0;
@@ -641,6 +652,12 @@ const on = {
   drag(v) { $("drop").hidden = !v; },
   "hotkey-taken"(k) { toast(t("keyTaken", { k })); },
 };
+// A click is lost when its button is drawn anew between press and release, so news waits until the button is up.
+// Not for long: a press on a scroll bar has no release.
+let down = 0; // since when, 0: up
+addEventListener("pointerdown", () => { down = performance.now(); }, true);
+// the click itself comes right after the release
+for (const e of ["pointerup", "pointercancel"]) addEventListener(e, () => setTimeout(() => { down = 0; }), true);
 async function follow(next) {
   for (let bad = 0; ; ) {
     try {
@@ -649,6 +666,7 @@ async function follow(next) {
       const v = await r.json();
       next = v.next;
       bad = 0;
+      while (down && performance.now() - down < 1000) await new Promise((r) => setTimeout(r, 15));
       for (const [k, x] of v.events) try { on[k]?.(x); } catch (e) { console.error(k, e); }
     } catch {
       if (++bad > 4) return document.body.replaceChildren(h("div", { style: "grid-column:1/-1;place-self:center;text-align:center" }, h("h1", {}, t("gone")), h("p.soft", {}, t("goneSub"))));

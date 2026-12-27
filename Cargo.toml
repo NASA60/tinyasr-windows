@@ -1,6 +1,6 @@
 [package]
 name = "tinyasr-desktop"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2024"
 license = "GPL-3.0-or-later"
 description = "Offline speech-to-text for Windows, built on the tinyasr engine"
